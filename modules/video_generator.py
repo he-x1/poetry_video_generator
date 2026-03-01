@@ -4,6 +4,10 @@
 使用 CogVideoX-5b-I2V 将静态图转为动态视频
 """
 
+import os
+# 设置 HuggingFace 镜像（必须在导入 diffusers 之前设置）
+os.environ['HF_ENDPOINT'] = os.getenv('HF_ENDPOINT', 'https://hf-mirror.com')
+
 import torch
 from pathlib import Path
 from typing import Optional, List, Union
@@ -24,20 +28,24 @@ from config import (
 class VideoGenerator:
     """AI摄影师 - 负责将静态图转化为动态视频"""
     
-    def __init__(self, model_id: str = None, device: str = None):
+    def __init__(self, model_id: str = None, device: str = None, local_model_path: str = None):
         self.model_id = model_id or COGVIDEO_MODEL_ID
+        self.local_model_path = local_model_path  # 本地模型路径（优先使用）
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.pipe = None
         
     def load_model(self):
         """加载CogVideoX模型"""
-        print(f"正在加载 CogVideoX 模型: {self.model_id}")
+        # 优先使用本地路径
+        model_source = self.local_model_path or self.model_id
+        print(f"正在加载 CogVideoX 模型: {model_source}")
         print(f"使用设备: {self.device}")
         
         # 加载 Image-to-Video 模型
         self.pipe = CogVideoXImageToVideoPipeline.from_pretrained(
-            self.model_id,
-            torch_dtype=torch.bfloat16 if self.device == "cuda" else torch.float32
+            model_source,
+            torch_dtype=torch.bfloat16 if self.device == "cuda" else torch.float32,
+            resume_download=True,  # 支持断点续传
         )
         
         # 显存优化策略
@@ -79,7 +87,6 @@ class VideoGenerator:
             image = Image.open(image).convert("RGB")
         
         # 调整图像尺寸到模型要求（CogVideoX 需要特定尺寸）
-        # 通常是 720x480 或其他模型支持的尺寸
         target_width, target_height = 720, 480
         image = image.resize((target_width, target_height), Image.Resampling.LANCZOS)
         
@@ -175,7 +182,6 @@ class VideoGenerator:
 if __name__ == "__main__":
     generator = VideoGenerator()
     
-    # 测试需要先有图像
     test_image_path = OUTPUT_DIR / "images" / "scene_01.png"
     
     if test_image_path.exists():

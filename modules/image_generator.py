@@ -4,6 +4,11 @@
 使用 Stable Diffusion XL 生成水墨风格图像
 """
 
+import os
+# 设置 HuggingFace 镜像（必须在导入 diffusers 之前设置）
+# 国内用户推荐使用 hf-mirror.com
+os.environ['HF_ENDPOINT'] = os.getenv('HF_ENDPOINT', 'https://hf-mirror.com')
+
 import torch
 from pathlib import Path
 from typing import Optional, List
@@ -24,23 +29,27 @@ from config import (
 class ImageGenerator:
     """AI原画师 - 负责生成水墨风格的分镜图"""
     
-    def __init__(self, model_id: str = None, device: str = None):
+    def __init__(self, model_id: str = None, device: str = None, local_model_path: str = None):
         self.model_id = model_id or SDXL_MODEL_ID
+        self.local_model_path = local_model_path  # 本地模型路径（优先使用）
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.pipe = None
         self.generator = None
         
     def load_model(self):
         """加载SDXL模型"""
-        print(f"正在加载 SDXL 模型: {self.model_id}")
+        # 优先使用本地路径
+        model_source = self.local_model_path or self.model_id
+        print(f"正在加载 SDXL 模型: {model_source}")
         print(f"使用设备: {self.device}")
         
         # 加载模型
         self.pipe = StableDiffusionXLPipeline.from_pretrained(
-            self.model_id,
+            model_source,
             torch_dtype=torch.float16 if self.device == "cuda" else torch.float32,
             variant="fp16" if self.device == "cuda" else None,
-            use_safetensors=True
+            use_safetensors=True,
+            resume_download=True,  # 支持断点续传
         )
         
         # 使用更快的调度器
