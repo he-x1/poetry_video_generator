@@ -1,0 +1,31 @@
+# 基于多模态大模型的中国古诗词视频生成系统
+# Python 3.10+ required
+
+# 深度学习框架
+torch>=2.4.0
+torchvision>=0.19.0
+
+# Hugging Face 生态
+diffusers>=0.30.0
+transformers>=4.44.0
+accelerate>=0.33.0
+safetensors>=0.4.0
+
+# OpenAI 兼容客户端（用于 DeepSeek API）
+openai>=1.40.0
+
+# 视频处理
+moviepy>=1.0.3
+imageio>=2.34.0
+imageio-ffmpeg>=0.4.9
+
+# 图像处理
+Pillow>=10.0.0
+
+# 工具库
+numpy>=1.26.0
+tqdm>=4.66.0
+
+# 可选：用于更好的显存管理
+# bitsandbytes>=0.43.0  # 8-bit 量化（仅Linux）
+# xformers>=0.0.27      # 高效注意力（仅部分GPU）
